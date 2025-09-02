@@ -1,123 +1,55 @@
-import java.util.ArrayList;
-import java.util.List;
+import Command.AgregarProductoCommand;
+import Command.EliminarProductoCommand;
+import Command.Command;
+import Controller.DescuentoController;
+import Controller.PedidoController;
+import Controller.ProductoController;
+import Decorator.Component;
+import Decorator.ProductoBase;
+import Decorator.Descuento10;
+import Decorator.DescuentoCategoria;
+import Model.Pedido;
+import Model.Producto;
+import View.CarritoView;
+import View.DescuentoView;
+import View.ProductoView;
 
 public class Main {
     public static void main(String[] args) {
+        // Crear productos
+        Producto camisa = new Producto("Camisa", 20000, "Ropa");
+        Producto pantalon = new Producto("Pantalón", 30000, "Ropa");
+        Producto gorro = new Producto("Gorro", 15000, "Accesorio");
 
-        DiscountManager discountManager = DiscountManager.getInstance();
+        // Crear vistas
+        ProductoView productoView = new ProductoView();
+        CarritoView carritoView = new CarritoView();
+        DescuentoView descuentoView = new DescuentoView();
 
-        double precioCamisa = 20000;
-        double precioConDescuento = discountManager.applyDiscount("camisa", precioCamisa);
+        // Controladores
+        ProductoController productoController = new ProductoController(camisa, productoView);
+        Pedido pedido = new Pedido();
+        PedidoController pedidoController = new PedidoController(pedido, carritoView);
+        DescuentoController descuentoController = new DescuentoController(descuentoView);
 
-        double precioPantalon = 30000;
-        double precioPantalonConDescuento = discountManager.applyDiscount("pantalon", precioPantalon);
+        // Mostrar producto
+        productoController.mostrarProducto();
 
-        double precioChaqueta = 150000;
-        double precioChaquetaConDescuento = discountManager.applyDiscount("chaqueta", precioChaqueta);
+        // Usar comandos
+        Command agregarCamisa = new AgregarProductoCommand(pedido, camisa);
+        Command agregarPantalon = new AgregarProductoCommand(pedido, pantalon);
+        agregarCamisa.ejecutar();
+        agregarPantalon.ejecutar();
 
+        pedidoController.mostrarCarrito();
 
-        System.out.println("Precio original de la camisa: $" + precioCamisa);
-        System.out.println("Precio con descuento aplicado: $" + precioConDescuento);
+        // Aplicar descuento del 10%
+        Component prodBase = new ProductoBase(camisa);
+        Component desc10 = new Descuento10(prodBase);
+        descuentoController.aplicarDescuento(camisa, desc10);
 
-        System.out.println("Precio original del pantalón: $ " + precioPantalon);
-        System.out.println("Precio con descuento aplicado $" + precioPantalonConDescuento);
-
-        System.out.println("Precio original de la chaqueta $ " + precioChaqueta);
-        System.out.println("precio con descuento aplicado $ " + precioChaquetaConDescuento);
-
-    }
-
-    public interface Component {
-        double precio();   // precio final al consultarlo
-        String tipo();     // "camisa", "pantalon", "chaqueta", etc.
-        String detalle();  // para imprimir/debug
-    }
-
-
-
-    public class Carrito {
-        private final List<Component> items = new ArrayList<>();
-
-        public void agregar(Component c) { items.add(c); }
-        public void eliminar(int index) {
-            if (index >= 0 && index < items.size()) {
-                items.remove(index);
-            }
-        }
-        public Component get(int index) { return items.get(index); }
-        public void set(int index, Component c) { items.set(index, c); }
-        public int size() { return items.size(); }
-        public List<Component> verItems() { return new ArrayList<>(items); }
-
-        public double total() {
-            double t = 0;
-            for (Component c : items) {
-                t += c.precio();
-            }
-            return t;
-}
-    }
-    public class AgregarProductoCommand implements DescuentoCategoria.Command {
-        private final Carrito carrito;
-        private final Component producto;
-
-        public AgregarProductoCommand(Carrito carrito, Component producto) {
-            this.carrito = carrito;
-            this.producto = producto;
-        }
-
-        @Override
-        public void Ejecutar() { carrito.agregar(producto);}
-    }
-
-    public class EliminarProductoCommand implements DescuentoCategoria.Command {
-        private final Carrito carrito;
-        private final int index;
-
-        public EliminarProductoCommand(Carrito carrito, int index) {
-            this.carrito = carrito;
-            this.index = index;
-        }
-
-        @Override
-        public void Ejecutar() { carrito.eliminar(index);}
-    }
-
-    public class AplicarDescuentoCommand implements DescuentoCategoria.Command {
-        private final Carrito carrito;
-        private final int index;
-        private final double porcentaje;
-
-        public AplicarDescuentoCommand(Carrito carrito, int index, double porcentaje) {
-            this.carrito = carrito;
-            this.index = index;
-            this.porcentaje = porcentaje;
-        }
-
-        @Override
-        public void Ejecutar() {
-            Component original = carrito.get(index);
-            Component decorado = new DiscountManager.DescuentoPorcentaje(original, porcentaje);
-            carrito.set(index, decorado);}
-    }
-
-    public class AplicarDescuentoCategoriaCommand implements DescuentoCategoria.Command {
-        private final Carrito carrito;
-        private final int index;
-        private final String categoria;
-        private final double porcentaje;
-
-        public AplicarDescuentoCategoriaCommand(Carrito carrito, int index, String categoria, double porcentaje) {
-            this.carrito = carrito;
-            this.index = index;
-            this.categoria = categoria;
-            this.porcentaje = porcentaje;
-        }
-
-        @Override
-        public void Ejecutar() {
-            Component original = carrito.get(index);
-            Component decorado = new DescuentoCategoria(original, categoria, porcentaje);
-            carrito.set(index, decorado);}
+        // Aplicar descuento por categoría
+        Component descCategoria = new DescuentoCategoria(new ProductoBase(gorro), gorro, "Accesorio");
+        descuentoController.aplicarDescuento(gorro, descCategoria);
     }
 }
